@@ -1,9 +1,12 @@
 #include "mt/mt.h"
+#include "module.h"
 
 #include <windows.h>
 #include <string>
 #include <spdlog/spdlog.h>
 #include <safetyhook.hpp>
+
+Module* Module::s_modules = {};
 
 static safetyhook::InlineHook s_main_hook;
 int main_hook(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow) {
@@ -38,6 +41,10 @@ void on_dll_attach()
     int main_thread_id = std::stoi(thread_desc);
     spdlog::info("Main thread is: {}", main_thread_id);
     spdlog::info("Commandline is: {}", GetCommandLineA());
+
+    for (Module* module = Module::s_modules; module != nullptr; module = module->m_next) {
+        module->init();
+    }
 
     s_main_hook = safetyhook::create_inline(0x140056400, main_hook);
 
