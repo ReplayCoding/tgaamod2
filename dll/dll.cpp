@@ -1,6 +1,19 @@
+#include "mt/mt.h"
+
 #include <windows.h>
 #include <string>
 #include <spdlog/spdlog.h>
+#include <safetyhook.hpp>
+
+static safetyhook::InlineHook s_main_hook;
+int main_hook(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow) {
+    spdlog::info("Main called");
+
+    auto archive_dti = MtDTI::from("rArchive");
+    spdlog::info("{}", archive_dti->mName);
+
+    return s_main_hook.call<int>(hInstance, hPrevInstance, pCmdLine, nCmdShow);
+}
 
 void setup_logging()
 {
@@ -28,6 +41,8 @@ void on_dll_attach()
     int main_thread_id = std::stoi(thread_desc);
     spdlog::info("Main thread is: {}", main_thread_id);
     spdlog::info("Commandline is: {}", GetCommandLineA());
+
+    s_main_hook = safetyhook::create_inline(0x140056400, main_hook);
 
     HANDLE main_thread = OpenThread(THREAD_SUSPEND_RESUME, FALSE, main_thread_id);
     ResumeThread(main_thread);
