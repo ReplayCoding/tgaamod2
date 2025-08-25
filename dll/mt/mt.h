@@ -8,11 +8,11 @@ struct MtPropertyList;
 struct MtUI; // debug stuff not in public releases
 
 struct MtObject {
-	virtual ~MtObject();
-	virtual MtUI* createUI(MtProperty*);
-	virtual bool isEnableInstance();
-	virtual void createProperty(MtPropertyList*);
-	virtual const MtDTI* getDTI();
+	virtual ~MtObject() = 0;
+	virtual MtUI* createUI(MtProperty*) = 0;
+	virtual bool isEnableInstance() = 0;
+	virtual void createProperty(MtPropertyList*) = 0;
+	virtual const MtDTI* getDTI() = 0;
 };
 
 struct MtDTI {
@@ -26,8 +26,8 @@ struct MtDTI {
 	static size_t HASH_TABLE_SIZE;
 	static MtDTI **mpHashTable;
 
-	virtual ~MtDTI();
-	virtual MtObject* newInstance();
+	virtual ~MtDTI() = 0;
+	virtual MtObject* newInstance() = 0;
 
 	static MtDTI* from(const char* name);
 
