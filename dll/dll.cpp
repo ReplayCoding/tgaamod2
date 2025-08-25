@@ -7,10 +7,7 @@
 
 static safetyhook::InlineHook s_main_hook;
 int main_hook(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow) {
-    spdlog::info("Main called");
-
-    auto archive_dti = MtDTI::from("rArchive");
-    spdlog::info("{}", archive_dti->mName);
+    spdlog::info("DTI sanity check: rArchive name is {}", "rArchive"_dti->mName);
 
     return s_main_hook.call<int>(hInstance, hPrevInstance, pCmdLine, nCmdShow);
 }

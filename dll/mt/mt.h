@@ -40,5 +40,8 @@ struct MtDTI {
 	uint32_t mAllocatorIndex: 6;
 	uint32_t mAttr: 3;
 	unsigned int mID;
-
 };
+
+inline MtDTI* operator ""_dti(const char* name, size_t) {
+	return MtDTI::from(name);
+}
