@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <type_traits>
 
 struct MtObject;
 struct MtDTI;
@@ -12,7 +13,7 @@ struct MtObject {
 	virtual MtUI* createUI(MtProperty*) = 0;
 	virtual bool isEnableInstance() = 0;
 	virtual void createProperty(MtPropertyList*) = 0;
-	virtual const MtDTI* getDTI() = 0;
+	virtual MtDTI* getDTI() = 0;
 };
 
 struct MtDTI {
@@ -27,7 +28,12 @@ struct MtDTI {
 	static MtDTI **mpHashTable;
 
 	virtual ~MtDTI() = 0;
-	virtual MtObject* newInstance() = 0;
+	virtual MtObject* _newInstance() = 0;
+	template <typename T>
+	requires std::is_base_of_v<MtObject, T>
+	T* newInstance() {
+		return reinterpret_cast<T*>(this->_newInstance());
+	}
 
 	static MtDTI* from(const char* name);
 
@@ -45,3 +51,5 @@ struct MtDTI {
 inline MtDTI* operator ""_dti(const char* name, size_t) {
 	return MtDTI::from(name);
 }
+
+class MtStream: public MtObject {};

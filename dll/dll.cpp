@@ -24,6 +24,7 @@ void setup_logging()
 void on_dll_attach()
 {
     setup_logging();
+    spdlog::info("Injected!");
 
     PWSTR thread_desc_ptr = NULL;
     HRESULT hr = GetThreadDescription(GetCurrentThread(), &thread_desc_ptr);
@@ -54,7 +55,6 @@ void on_dll_attach()
 
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpReserved)
 {
-
     switch (fdwReason)
     {
     case DLL_PROCESS_ATTACH:

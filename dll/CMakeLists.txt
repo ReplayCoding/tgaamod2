@@ -2,7 +2,7 @@ add_library(
     tgaamod2 SHARED
     dll.cpp
     mt/mt.cpp
-    modules/test.cpp)
+    modules/loose_loader.cpp "mt/resource.h" "func.h")
 
 target_include_directories(tgaamod2 PRIVATE ${CMAKE_CURRENT_LIST_DIR})
 
