@@ -22,3 +22,16 @@ MtDTI* MtDTI::from(const char* name) {
 
 	return nullptr;
 }
+
+MtDTI* MtDTI::from(uint32_t crc) {
+	MtDTI* bucket = MtDTI::mpHashTable[crc & 0xFF];
+	while (bucket != nullptr) {
+		if ((bucket->mID & 0x7FFFFFFF) == crc) {
+			return bucket;
+		}
+
+		bucket = bucket->mpLink;
+	}
+
+	return nullptr;
+}

@@ -1,7 +1,10 @@
 #pragma once
+#include "func.h"
+
 #include <cstdint>
 #include <type_traits>
 
+struct MtAllocator;
 struct MtObject;
 struct MtDTI;
 struct MtProperty;
@@ -36,6 +39,7 @@ struct MtDTI {
 	}
 
 	static MtDTI* from(const char* name);
+	static MtDTI* from(uint32_t crc);
 
 	const char *mName;
 	MtDTI *mpNext;
@@ -51,6 +55,37 @@ struct MtDTI {
 inline MtDTI* operator ""_dti(const char* name, size_t) {
 	return MtDTI::from(name);
 }
+
+struct MtAllocator : public MtObject {
+	enum TYPE : int32_t {
+		TYPE_VIRTUAL = 0x0000,
+		TYPE_VIRTUAL64KB = 0x0001,
+		TYPE_PHYSICAL = 0x0002,
+		TYPE_PHYSICAL64KB = 0x0003,
+		TYPE_PHYSICAL16MB = 0x0004,
+		TYPE_DEVELOP = 0x0005,
+		TYPE_CACHE = 0x0006,
+		TYPE_SHARED = 0x0007,
+		TYPE_UNKNOWN = 0xffff,
+	};
+
+	virtual void initializeAllocator(const char*, MtAllocator::TYPE, uint32_t, uint16_t) = 0;
+	virtual void* memAlloc(uint32_t, uint32_t, uint32_t, uint32_t) = 0;
+	virtual void* memAlloc(uint32_t, uint32_t, uint32_t) = 0;
+	virtual void* memAlloc(uint32_t, uint32_t) = 0;
+	virtual void* memAllocTail(uint32_t, uint32_t, uint32_t, uint32_t) = 0;
+	virtual void* memAllocTail(uint32_t, uint32_t, uint32_t) = 0;
+	virtual void* memAllocTail(uint32_t, uint32_t) = 0;
+	virtual void memFree(void*) = 0;
+	virtual uint32_t memSize(void*) = 0;
+};
+
+// don't think too hard about it
+namespace MtMemoryAllocator {
+	inline MtAllocator* getAllocator(MtDTI* dti) {
+		return call<MtAllocator*>(0x1402e52b0, dti);
+	};
+};
 
 struct MtStream : public MtObject {
 	enum SEEK_ORIGIN : int32_t
