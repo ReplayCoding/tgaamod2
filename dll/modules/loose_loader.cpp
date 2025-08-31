@@ -10,60 +10,9 @@
 
 const std::filesystem::path PATCH_ROOT_FOLDER = "patch\\";
 
-struct rArchive_HEADER {
-	uint32_t magic;
-	uint16_t version;
-	uint16_t resource_num;
-};
-static_assert(sizeof(rArchive_HEADER) == 8);
-
-struct rArchive_RESOURCE_INFO {
-	char path[128];
-	uint32_t type;
-	uint32_t datasize;
-	uint32_t orgsize: 29;
-	uint32_t quality: 3;
-	uint32_t offset;
-};
-static_assert(sizeof(rArchive_RESOURCE_INFO) == 0x90);
-
-struct z_stream_s {
-	unsigned char* next_in;
-	uint32_t avail_in;
-	uint32_t total_in;
-	unsigned char* next_out;
-	uint32_t avail_out;
-	uint32_t total_out;
-	char* msg;
-	void* state;
-	void* (*zalloc)(void*, uint32_t, uint32_t);
-	void (*zfree)(void*, void*);
-	void* opaque;
-	int32_t data_type;
-	uint32_t adler;
-	uint32_t reserved;
-};
-
-struct rArchive_DecompressStream : public MtStream {
-	MtStream* mpIn;
-	rArchive* mpArc;
-	uint32_t mCurOut;
-	uint32_t mCurIn;
-	uint32_t mCurRead;
-	uint32_t mDataSize;
-	uint32_t mOrgSize;
-	void* mpInBuf[2];
-	uint32_t mInBufsize[2];
-	uint32_t mMaxLength;
-	uint32_t mWbFlag;
-	uint32_t mInOffset;
-	z_stream_s mZStream;
-};
-static_assert(sizeof(rArchive_DecompressStream) == 0xb0);
-
 safetyhook::InlineHook s_rarchive_load_hook;
 bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
-	rArchive_HEADER header = {};
+	rArchive::HEADER header = {};
 	if (stream->read(&header, sizeof(header)) != sizeof(header)) {
 		spdlog::error("{}: incomplete header", _this->mPath);
 		return false;
@@ -85,8 +34,8 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 	_this->mpResource = reinterpret_cast<cResource**>(rarchive_allocator->memAlloc(header.resource_num * sizeof(cResource*), 0x10));
 	_this->mbCrypted = false;
 
-	auto resource_infos_size = header.resource_num * sizeof(rArchive_RESOURCE_INFO);
-	std::vector<rArchive_RESOURCE_INFO> resource_infos{header.resource_num};
+	auto resource_infos_size = header.resource_num * sizeof(rArchive::RESOURCE_INFO);
+	std::vector<rArchive::RESOURCE_INFO> resource_infos{header.resource_num};
 	if (stream->read(resource_infos.data(), resource_infos_size) != resource_infos_size) {
 		spdlog::error("{}: incomplete resource list", _this->mPath);
 		return false;
@@ -94,7 +43,11 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 
 	// shoutout to capcom for making newInstance broken
 	MtAllocator* decompress_stream_allocator = MtMemoryAllocator::getAllocator("rArchive::DecompressStream"_dti);
-	std::unique_ptr<rArchive_DecompressStream> decompress_stream{ reinterpret_cast<rArchive_DecompressStream*>(decompress_stream_allocator->memAlloc(sizeof(rArchive_DecompressStream), 0x10)) };
+	std::unique_ptr<rArchive::DecompressStream> decompress_stream{
+		reinterpret_cast<rArchive::DecompressStream*>(
+			decompress_stream_allocator->memAlloc(sizeof(rArchive::DecompressStream), 0x10)
+		)
+	};
 	call<void>(0x1403aea20, decompress_stream.get(), stream, _this); // rArchive::DecompressStream::DecompressStream
 
 	for (size_t resource_index = 0; resource_index < header.resource_num; resource_index++) {
