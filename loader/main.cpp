@@ -1,7 +1,8 @@
 #include <windows.h>
 #include <string>
 #include <cstdio>
-#include "spdlog/spdlog.h"
+#include <spdlog/spdlog.h>
+#include <filesystem>
 
 bool inject_dll_to_process(const char *dll_to_inject, HANDLE process, HANDLE main_thread)
 {
@@ -48,18 +49,31 @@ bool inject_dll_to_process(const char *dll_to_inject, HANDLE process, HANDLE mai
     return true;
 }
 
+std::filesystem::path get_executable_path() {
+    char buffer[MAX_PATH] = {};
+    if (GetModuleFileNameA(nullptr, buffer, sizeof(buffer)) == 0) {
+        spdlog::error("Failed to get executable dir: {}", GetLastError());
+        return "";
+    };
+
+    return buffer;
+}
+
 int main()
 {
     STARTUPINFOA startup_info = {0};
     PROCESS_INFORMATION process_info = {0};
 
-    // TODO: don't hardcode paths
-    std::string game_cwd = "C:\\Program Files (x86)\\Steam\\steamapps\\common\\TGAAC";
-    std::string game_path = game_cwd + "\\TGAAC.exe.unpacked.exe";
-    std::string game_cmdline = game_path + "";
-    std::string dll_path = "D:\\tgaamod2\\build\\dll\\Debug\\tgaamod2.dll";
+    // TODO: don't hardcode path
+    std::filesystem::path game_binary = "C:\\Program Files (x86)\\Steam\\steamapps\\common\\TGAAC\\TGAAC.exe.unpacked.exe";
+    std::string game_cwd = game_binary.parent_path().string();
+    std::string game_cmdline = game_binary.string();
 
-    if (!CreateProcessA(game_path.c_str(), game_cmdline.data(), 0, 0, FALSE, CREATE_SUSPENDED, nullptr, game_cwd.c_str(), &startup_info, &process_info))
+    std::string dll_path = get_executable_path().parent_path().concat("\\tgaamod2.dll").string();
+    spdlog::info("Loading dll: {}", dll_path);
+
+    auto game_binary_string = game_binary.string();
+    if (!CreateProcessA(game_binary_string.c_str(), game_cmdline.data(), 0, 0, FALSE, CREATE_SUSPENDED, nullptr, game_cwd.c_str(), &startup_info, &process_info))
     {
         spdlog::error("Failed to create process!");
         return 1;

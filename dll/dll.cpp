@@ -25,16 +25,17 @@ void setup_logging()
 void on_dll_attach()
 {
     setup_logging();
-    spdlog::info("Injected!");
+    spdlog::info("Injected");
+#ifdef IS_DEBUG
+    spdlog::warn("This is a debug build");
+#endif
 
     PWSTR thread_desc_ptr = NULL;
     HRESULT hr = GetThreadDescription(GetCurrentThread(), &thread_desc_ptr);
     if (FAILED(hr))
     {
-        std::string msg = "Couldn't get thread description: " + std::to_string(hr);
-        MessageBoxA(NULL, msg.c_str(), NULL, MB_OK);
-
-        ExitProcess(1);
+        spdlog::error("Couldn't get thread description: " + std::to_string(hr));
+        return;
     }
 
     std::wstring thread_desc = std::wstring(thread_desc_ptr);

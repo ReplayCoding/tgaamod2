@@ -4,6 +4,12 @@ add_library(
     module.cpp
     mt/mt.cpp
     modules/loose_loader.cpp)
+install(TARGETS tgaamod2)
+
+target_compile_definitions(tgaamod2
+    PRIVATE
+        $<$<CONFIG:Debug>:IS_DEBUG>
+)
 
 target_include_directories(tgaamod2 PRIVATE ${CMAKE_CURRENT_LIST_DIR})
 

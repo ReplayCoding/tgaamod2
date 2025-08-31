@@ -1,16 +1,28 @@
 {
-  "version": 2,
+  "version": 3,
   "configurePresets": [
     {
       "name": "default",
       "generator": "Visual Studio 17 2022",
       "binaryDir": "${sourceDir}/build",
+      "installDir": "${sourceDir}/build/installed",
       "cacheVariables": {
         "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
         "VCPKG_TARGET_TRIPLET": "x64-windows-mixed",
-        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets",
-        "CMAKE_BUILD_TYPE": "Debug"
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets"
       }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "Release (with debug info)",
+      "configuration": "RelWithDebInfo",
+      "configurePreset": "default"
+    },
+    {
+      "name": "Debug",
+      "configuration": "Debug",
+      "configurePreset": "default"
     }
   ]
 }
