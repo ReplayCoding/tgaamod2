@@ -18,7 +18,7 @@ int main_hook(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int 
 void setup_logging()
 {
     AttachConsole(ATTACH_PARENT_PROCESS);
-    spdlog::set_level(spdlog::level::trace);
+    spdlog::set_level(spdlog::level::debug);
 }
 
 void on_dll_attach()
