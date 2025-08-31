@@ -61,7 +61,7 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 	_this->mpResource = reinterpret_cast<cResource**>(rarchive_allocator->memAlloc(header.resource_num * sizeof(cResource*), 0x10));
 	_this->mbCrypted = false;
 
-	auto resource_infos_size = header.resource_num * sizeof(rArchive::RESOURCE_INFO);
+	uint32_t resource_infos_size = sizeof(rArchive::RESOURCE_INFO) * header.resource_num;
 	std::vector<rArchive::RESOURCE_INFO> resource_infos{header.resource_num};
 	if (stream->read(resource_infos.data(), resource_infos_size) != resource_infos_size) {
 		spdlog::error("{}: incomplete resource list", _this->mPath);
@@ -88,7 +88,6 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 		}
 
 		std::filesystem::path patch_path = PATCH_ROOT_FOLDER;
-
 		patch_path += fmt::format("{}.{}", resource_info.path, s_dti_ext_mapping.at(dti));
 		bool use_patch = std::filesystem::exists(patch_path);
 		spdlog::trace("{}[{}]: {} ({}) | use patch: {}",
