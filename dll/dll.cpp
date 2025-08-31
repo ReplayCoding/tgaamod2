@@ -6,19 +6,20 @@
 #include <spdlog/spdlog.h>
 #include <safetyhook.hpp>
 
-Module* Module::s_modules = {};
-
 static safetyhook::InlineHook s_main_hook;
 int main_hook(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow) {
     spdlog::info("DTI sanity check: rArchive name is {}", "rArchive"_dti->mName);
 
+    for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
+        module->pre_main();
+    }
     return s_main_hook.call<int>(hInstance, hPrevInstance, pCmdLine, nCmdShow);
 }
 
 void setup_logging()
 {
     AttachConsole(ATTACH_PARENT_PROCESS);
-    spdlog::set_level(spdlog::level::debug);
+    spdlog::set_level(spdlog::level::trace);
 }
 
 void on_dll_attach()
@@ -43,7 +44,7 @@ void on_dll_attach()
     spdlog::info("Main thread is: {}", main_thread_id);
     spdlog::info("Commandline is: {}", GetCommandLineA());
 
-    for (Module* module = Module::s_modules; module != nullptr; module = module->m_next) {
+    for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
         module->init();
     }
 

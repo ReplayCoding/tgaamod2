@@ -2,13 +2,15 @@
 
 struct Module {
 	// Called before application main thread starts
-	virtual void init() = 0;
+	virtual void init();
+	// Called right before WinMain is called, after static initializers have been run
+	virtual void pre_main();
 
-	static Module* s_modules;
+	static Module* g_modules;
 	static inline void register_module(Module* module) {
-		Module* prev_module = s_modules;
+		Module* prev_module = g_modules;
 		module->m_next = prev_module;
-		s_modules = module;
+		g_modules = module;
 	}
 	Module* m_next = nullptr;
 };

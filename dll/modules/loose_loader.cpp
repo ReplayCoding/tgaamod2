@@ -2,6 +2,7 @@
 #include "mt/resource.h"
 #include "func.h"
 
+#include <unordered_map>
 #include <memory>
 #include <filesystem>
 #include <safetyhook.hpp>
@@ -9,8 +10,34 @@
 #include <fmt/format.h>
 
 const std::filesystem::path PATCH_ROOT_FOLDER = "patch\\";
+static std::unordered_map<MtDTI*, char const*> s_dti_ext_mapping = {};
 
-safetyhook::InlineHook s_rarchive_load_hook;
+void build_dti_ext_mapping(MtDTI* dti) {
+	for (; dti != nullptr; dti = dti->mpNext) {
+		if (dti->mpChild != nullptr) {
+			build_dti_ext_mapping(dti->mpChild);
+		}
+
+		if ((dti->mAttr & MtDTI::ATTR_ABSTRACT) != 0) {
+			// don't bother trying to create abstract types
+			continue;
+		}
+
+		auto object = dti->newInstance<cResource>();
+		if (object == nullptr) {
+			spdlog::error("failed to get extension for resource type {}", dti->mName);
+			continue;
+		}
+
+		auto ext = object->getExt();
+		s_dti_ext_mapping.insert({dti, ext});
+		spdlog::trace("extension mapping: {} -> {}", dti->mName, ext);
+
+		delete object;
+	}
+}
+
+static safetyhook::InlineHook s_rarchive_load_hook;
 bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 	rArchive::HEADER header = {};
 	if (stream->read(&header, sizeof(header)) != sizeof(header)) {
@@ -61,12 +88,12 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 		}
 
 		std::filesystem::path patch_path = PATCH_ROOT_FOLDER;
-		patch_path += fmt::format("{}.{}", resource_info.path, dti->mName); // TODO: use resource->getExt()
+
+		patch_path += fmt::format("{}.{}", resource_info.path, s_dti_ext_mapping.at(dti));
 		bool use_patch = std::filesystem::exists(patch_path);
-		spdlog::trace("{}[{}]: {} ({}) @ {:08x} sizes {} -> {} | use patch: {}",
+		spdlog::trace("{}[{}]: {} ({}) | use patch: {}",
 			_this->mPath, resource_index,
 			resource_info.path, dti->mName,
-			resource_info.offset, resource_info.datasize, uint32_t(resource_info.orgsize),
 			use_patch
 		);
 
@@ -117,6 +144,10 @@ class LooseLoaderModule: public Module {
 
 	virtual void init() {
 		s_rarchive_load_hook = safetyhook::create_inline(0x1403af220, rarchive_load_hook);
+	}
+
+	virtual void pre_main() {
+		build_dti_ext_mapping("cResource"_dti->mpChild);
 	}
 };
 REGISTER_MODULE(LooseLoaderModule);
