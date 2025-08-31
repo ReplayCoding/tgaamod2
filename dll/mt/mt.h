@@ -52,4 +52,29 @@ inline MtDTI* operator ""_dti(const char* name, size_t) {
 	return MtDTI::from(name);
 }
 
-class MtStream: public MtObject {};
+struct MtStream : public MtObject {
+	enum SEEK_ORIGIN : int32_t
+	{
+		ORG_BEGIN = 0x0,
+		ORG_CURRENT = 0x1,
+		ORG_END = 0x2,
+	};
+
+	virtual bool isReadable() = 0;
+	virtual bool isWritable() = 0;
+	virtual bool isSeekable() = 0;
+	virtual bool isAsyncReadable() = 0;
+	virtual unsigned int getPosition() = 0;
+	virtual void close() = 0;
+	virtual void flush() = 0;
+	virtual unsigned int read(void*, unsigned int) = 0;
+	virtual unsigned int readAsync(void*, unsigned int) = 0;
+	virtual void readWait() = 0;
+	virtual bool isAsyncReading() = 0;
+	virtual unsigned int write(const void*, unsigned int) = 0;
+	virtual void setLength(unsigned int) = 0;
+	virtual unsigned int getLength() = 0;
+	virtual unsigned int seek(int, MtStream::SEEK_ORIGIN) = 0;
+	virtual void skip(unsigned int) = 0;
+	virtual bool isAsyncOperationSucceeded() = 0;
+};

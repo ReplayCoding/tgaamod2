@@ -72,9 +72,7 @@ bool rarchive_load_hook(rArchive* _this, void* stream) {
 			_this->mpResource[i] = new_resource;
 		}
 		
-		// TODO maybe we should wrap these in a unique_ptr, but if we fail to
-		// load a resource we're probably fucked anyways, so who cares if we
-		// leak these.
+		stream->close();
 		delete stream;
 		delete file;
 	}
