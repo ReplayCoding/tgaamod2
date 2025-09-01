@@ -13,20 +13,20 @@ bool inject_dll_to_process(const char *dll_to_inject, HANDLE process, HANDLE mai
     LPVOID remote_dll_name = VirtualAllocEx(process, nullptr, strlen(dll_to_inject) + 1, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     if (remote_dll_name == NULL)
     {
-        spdlog::error("Couldn't allocate DLL name string in remote process: {}", GetLastError());
+        SPDLOG_ERROR("Couldn't allocate DLL name string in remote process: {}", GetLastError());
         return false;
     }
 
     if (WriteProcessMemory(process, remote_dll_name, dll_to_inject, strlen(dll_to_inject) + 1, NULL) == 0)
     {
-        spdlog::error("Couldn't write DLL name string to remote process: {}", GetLastError());
+        SPDLOG_ERROR("Couldn't write DLL name string to remote process: {}", GetLastError());
         return false;
     };
 
     HANDLE remote_thread = CreateRemoteThread(process, nullptr, 0, static_cast<LPTHREAD_START_ROUTINE>(address_of_LoadLibraryA), remote_dll_name, CREATE_SUSPENDED, nullptr);
     if (remote_thread == NULL)
     {
-        spdlog::error("Couldn't create thread in remote process: {}", GetLastError());
+        SPDLOG_ERROR("Couldn't create thread in remote process: {}", GetLastError());
         return false;
     }
 
@@ -36,13 +36,13 @@ bool inject_dll_to_process(const char *dll_to_inject, HANDLE process, HANDLE mai
     HRESULT hr = SetThreadDescription(remote_thread, remote_thread_description.c_str());
     if (FAILED(hr))
     {
-        spdlog::error("Couldn't set remote thread description: {}", hr);
+        SPDLOG_ERROR("Couldn't set remote thread description: {}", hr);
         return false;
     }
 
     if (ResumeThread(remote_thread) == -1)
     {
-        spdlog::error("Couldn't resume remote thread: {}", GetLastError());
+        SPDLOG_ERROR("Couldn't resume remote thread: {}", GetLastError());
         return false;
     };
     
@@ -52,7 +52,7 @@ bool inject_dll_to_process(const char *dll_to_inject, HANDLE process, HANDLE mai
 std::filesystem::path get_executable_path() {
     char buffer[MAX_PATH] = {};
     if (GetModuleFileNameA(nullptr, buffer, sizeof(buffer)) == 0) {
-        spdlog::error("Failed to get executable dir: {}", GetLastError());
+        SPDLOG_ERROR("Failed to get executable dir: {}", GetLastError());
         return "";
     };
 
@@ -76,17 +76,17 @@ int main()
     std::string dll_path_string = dll_path.string();
     if (!CreateProcessA(game_binary_string.c_str(), game_cmdline.data(), 0, 0, FALSE, CREATE_SUSPENDED, nullptr, game_cwd_string.c_str(), &startup_info, &process_info))
     {
-        spdlog::error("Failed to create process!");
+        SPDLOG_ERROR("Failed to create process!");
         return 1;
     };
 
-    spdlog::info("Created process: {}", process_info.dwProcessId);
-    spdlog::info("Process launch event [pid: {}, tid: {}]", process_info.dwProcessId, process_info.dwThreadId);
+    SPDLOG_INFO("Created process: {}", process_info.dwProcessId);
+    SPDLOG_INFO("Process launch event [pid: {}, tid: {}]", process_info.dwProcessId, process_info.dwThreadId);
     
-    spdlog::info("Loading dll: {}", dll_path_string);
+    SPDLOG_INFO("Loading dll: {}", dll_path_string);
     if (!inject_dll_to_process(dll_path_string.c_str(), process_info.hProcess, process_info.hThread))
     {
-        spdlog::error("Failed to inject DLL into process, killing");
+        SPDLOG_ERROR("Failed to inject DLL into process, killing");
         TerminateProcess(process_info.hProcess, 0);
     };
 

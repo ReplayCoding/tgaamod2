@@ -26,13 +26,13 @@ void build_dti_ext_mapping(MtDTI* dti) {
 
 		auto object = dti->newInstance<cResource>();
 		if (object == nullptr) {
-			spdlog::error("failed to get extension for resource type {}", dti->mName);
+			SPDLOG_ERROR("failed to get extension for resource type {}", dti->mName);
 			continue;
 		}
 
 		auto ext = object->getExt();
 		s_dti_ext_mapping.insert({dti, ext});
-		spdlog::trace("extension mapping: {} -> {}", dti->mName, ext);
+		SPDLOG_TRACE("extension mapping: {} -> {}", dti->mName, ext);
 
 		delete object;
 	}
@@ -42,18 +42,18 @@ static safetyhook::InlineHook s_rarchive_load_hook;
 bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 	rArchive::HEADER header = {};
 	if (stream->read(&header, sizeof(header)) != sizeof(header)) {
-		spdlog::error("{}: incomplete header", _this->mPath);
+		SPDLOG_ERROR("{}: incomplete header", _this->mPath);
 		return false;
 	}
 
 	if (header.magic != 0x00435241 || header.version != 7) {
-		spdlog::error("{}: invalid magic/version", _this->mPath);
+		SPDLOG_ERROR("{}: invalid magic/version", _this->mPath);
 		return false;
 	}
 
-	spdlog::trace("{}: magic is {:08x}", _this->mPath, header.magic);
-	spdlog::trace("{}: version is {}", _this->mPath, header.version);
-	spdlog::trace("{}: resource_num is {}", _this->mPath, header.resource_num);
+	SPDLOG_TRACE("{}: magic is {:08x}", _this->mPath, header.magic);
+	SPDLOG_TRACE("{}: version is {}", _this->mPath, header.version);
+	SPDLOG_TRACE("{}: resource_num is {}", _this->mPath, header.resource_num);
 
 	// we have to use the MT allocator here because rArchive::~rArchive
 	// is responsible for freeing the memory, and it uses the same allocator.
@@ -65,7 +65,7 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 	uint32_t resource_infos_size = sizeof(rArchive::RESOURCE_INFO) * header.resource_num;
 	std::vector<rArchive::RESOURCE_INFO> resource_infos{header.resource_num};
 	if (stream->read(resource_infos.data(), resource_infos_size) != resource_infos_size) {
-		spdlog::error("{}: incomplete resource list", _this->mPath);
+		SPDLOG_ERROR("{}: incomplete resource list", _this->mPath);
 		return false;
 	}
 
@@ -84,14 +84,14 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 
 		MtDTI* dti = MtDTI::from(resource_info.type);
 		if (dti == nullptr) {
-			spdlog::error("{}: invalid DTI for {}: {:08x}", _this->mPath, resource_info.path, resource_info.type);
+			SPDLOG_ERROR("{}: invalid DTI for {}: {:08x}", _this->mPath, resource_info.path, resource_info.type);
 			return false;
 		}
 
 		std::filesystem::path patch_path = PATCH_ROOT_FOLDER;
 		patch_path += fmt::format("{}.{}", resource_info.path, s_dti_ext_mapping.at(dti));
 		bool use_patch = std::filesystem::exists(patch_path);
-		spdlog::trace("{}[{}]: {} ({}) | use patch: {}",
+		SPDLOG_TRACE("{}[{}]: {} ({}) | use patch: {}",
 			_this->mPath, resource_index,
 			resource_info.path, dti->mName,
 			use_patch
@@ -99,7 +99,7 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 
 		if (use_patch) {
 			auto patch_path_string = patch_path.string();
-			spdlog::trace("Loading patch from path: {}", patch_path_string);
+			SPDLOG_TRACE("Loading patch from path: {}", patch_path_string);
 			MtObject* file = "MtFile"_dti->newInstance<MtObject>();
 			MtStream* loose_file_stream = "MtFileStream"_dti->newInstance<MtStream>();
 			call<void>(0x1402e6440, file, patch_path_string.c_str(), 0x11); // MtFile::MtFile(const char* file, MODE_READ)
@@ -130,7 +130,7 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 		}
 		
 		if (resource == nullptr) {
-			spdlog::error("Failed to load resource {} ({}) in archive {} (patched: {})", resource_info.path, dti->mName, _this->mPath, use_patch);
+			SPDLOG_ERROR("Failed to load resource {} ({}) in archive {} (patched: {})", resource_info.path, dti->mName, _this->mPath, use_patch);
 			return false;
 		}
 		_this->mpResource[resource_index] = resource;
@@ -141,7 +141,7 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 
 static safetyhook::InlineHook s_mtfile_open_hook;
 uint8_t mtfile_open_hook(MtFile* _this, char const* path_cstr, MtFile::MODE mode) {
-	spdlog::trace("MtFile::open {} {}", path_cstr, static_cast<uint32_t>(mode));
+	SPDLOG_TRACE("MtFile::open {} {}", path_cstr, static_cast<uint32_t>(mode));
 	std::filesystem::path path = std::filesystem::absolute(path_cstr);
 	// We don't want to patch files outside of the game dir
 	if (path.native().starts_with(GAME_ROOT_FOLDER.native())) {
@@ -150,7 +150,7 @@ uint8_t mtfile_open_hook(MtFile* _this, char const* path_cstr, MtFile::MODE mode
 		patch_path += relative_path;
 		if (std::filesystem::exists(patch_path)) {
 			auto patch_path_string = patch_path.string();
-			spdlog::debug("Using patched file for loose file {}", relative_path.string());
+			SPDLOG_DEBUG("Using patched file for loose file {}", relative_path.string());
 			return s_mtfile_open_hook.thiscall<uint8_t>(_this, patch_path_string.c_str(), mode);
 		}
 	}

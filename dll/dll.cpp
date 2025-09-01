@@ -8,7 +8,7 @@
 
 static safetyhook::InlineHook s_main_hook;
 int main_hook(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow) {
-    spdlog::info("DTI sanity check: rArchive name is {}", "rArchive"_dti->mName);
+    SPDLOG_INFO("DTI sanity check: rArchive name is {}", "rArchive"_dti->mName);
 
     for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
         module->pre_main();
@@ -25,16 +25,16 @@ void setup_logging()
 void on_dll_attach()
 {
     setup_logging();
-    spdlog::info("Injected");
+    SPDLOG_INFO("Injected");
 #ifdef IS_DEBUG
-    spdlog::warn("This is a debug build");
+    SPDLOG_WARN("This is a debug build");
 #endif
 
     PWSTR thread_desc_ptr = NULL;
     HRESULT hr = GetThreadDescription(GetCurrentThread(), &thread_desc_ptr);
     if (FAILED(hr))
     {
-        spdlog::error("Couldn't get thread description: " + std::to_string(hr));
+        SPDLOG_ERROR("Couldn't get thread description: " + std::to_string(hr));
         return;
     }
 
@@ -42,8 +42,8 @@ void on_dll_attach()
     LocalFree(thread_desc_ptr);
 
     int main_thread_id = std::stoi(thread_desc);
-    spdlog::info("Main thread is: {}", main_thread_id);
-    spdlog::info("Commandline is: {}", GetCommandLineA());
+    SPDLOG_INFO("Main thread is: {}", main_thread_id);
+    SPDLOG_INFO("Commandline is: {}", GetCommandLineA());
 
     for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
         module->init();
