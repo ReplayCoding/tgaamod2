@@ -5,7 +5,7 @@
       "name": "default",
       "generator": "Visual Studio 17 2022",
       "binaryDir": "${sourceDir}/build",
-      "installDir": "${sourceDir}/build/installed",
+      "installDir": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\TGAAC",
       "cacheVariables": {
         "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
         "VCPKG_TARGET_TRIPLET": "x64-windows-mixed",

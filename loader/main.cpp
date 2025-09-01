@@ -64,16 +64,17 @@ int main()
     STARTUPINFOA startup_info = {0};
     PROCESS_INFORMATION process_info = {0};
 
-    // TODO: don't hardcode path
-    std::filesystem::path game_binary = "C:\\Program Files (x86)\\Steam\\steamapps\\common\\TGAAC\\TGAAC.exe.unpacked.exe";
-    std::string game_cwd = game_binary.parent_path().string();
+    std::filesystem::path game_cwd = get_executable_path().parent_path();
+    std::filesystem::path game_binary = "TGAAC.exe.unpacked.exe";
     std::string game_cmdline = game_binary.string();
 
-    std::string dll_path = get_executable_path().parent_path().concat("\\tgaamod2.dll").string();
-    spdlog::info("Loading dll: {}", dll_path);
+    std::filesystem::path dll_path = game_cwd;
+    dll_path += "\\tgaamod2.dll";
 
     auto game_binary_string = game_binary.string();
-    if (!CreateProcessA(game_binary_string.c_str(), game_cmdline.data(), 0, 0, FALSE, CREATE_SUSPENDED, nullptr, game_cwd.c_str(), &startup_info, &process_info))
+    auto game_cwd_string = game_cwd.string();
+    std::string dll_path_string = dll_path.string();
+    if (!CreateProcessA(game_binary_string.c_str(), game_cmdline.data(), 0, 0, FALSE, CREATE_SUSPENDED, nullptr, game_cwd_string.c_str(), &startup_info, &process_info))
     {
         spdlog::error("Failed to create process!");
         return 1;
@@ -82,7 +83,8 @@ int main()
     spdlog::info("Created process: {}", process_info.dwProcessId);
     spdlog::info("Process launch event [pid: {}, tid: {}]", process_info.dwProcessId, process_info.dwThreadId);
     
-    if (!inject_dll_to_process(dll_path.c_str(), process_info.hProcess, process_info.hThread))
+    spdlog::info("Loading dll: {}", dll_path_string);
+    if (!inject_dll_to_process(dll_path_string.c_str(), process_info.hProcess, process_info.hThread))
     {
         spdlog::error("Failed to inject DLL into process, killing");
         TerminateProcess(process_info.hProcess, 0);

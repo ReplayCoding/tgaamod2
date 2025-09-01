@@ -4,12 +4,11 @@ add_library(
     module.cpp
     mt/mt.cpp
     modules/file_patcher.cpp)
-install(TARGETS tgaamod2)
 
-target_compile_definitions(tgaamod2
-    PRIVATE
-        $<$<CONFIG:Debug>:IS_DEBUG>
-)
+install(TARGETS tgaamod2 DESTINATION ".")
+install(FILES $<TARGET_PDB_FILE:tgaamod2> DESTINATION "." OPTIONAL)
+
+target_compile_definitions(tgaamod2 PRIVATE $<$<CONFIG:Debug>:IS_DEBUG>)
 
 target_include_directories(tgaamod2 PRIVATE ${CMAKE_CURRENT_LIST_DIR})
 
