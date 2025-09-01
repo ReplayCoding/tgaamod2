@@ -3,7 +3,7 @@ add_library(
     dll.cpp
     module.cpp
     mt/mt.cpp
-    modules/loose_loader.cpp)
+    modules/file_patcher.cpp)
 install(TARGETS tgaamod2)
 
 target_compile_definitions(tgaamod2

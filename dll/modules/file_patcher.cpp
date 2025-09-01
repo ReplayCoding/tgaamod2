@@ -9,7 +9,8 @@
 #include <spdlog/spdlog.h>
 #include <fmt/format.h>
 
-const std::filesystem::path PATCH_ROOT_FOLDER = "patch\\";
+const std::filesystem::path PATCH_ROOT_FOLDER = std::filesystem::absolute("patch\\");
+const std::filesystem::path GAME_ROOT_FOLDER = std::filesystem::absolute("nativeDX11x64\\");
 static std::unordered_map<MtDTI*, char const*> s_dti_ext_mapping = {};
 
 void build_dti_ext_mapping(MtDTI* dti) {
@@ -138,15 +139,35 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 	return true;
 }
 
-class LooseLoaderModule: public Module {
-	virtual ~LooseLoaderModule() {};
+static safetyhook::InlineHook s_mtfile_open_hook;
+uint8_t mtfile_open_hook(MtFile* _this, char const* path_cstr, MtFile::MODE mode) {
+	spdlog::trace("MtFile::open {} {}", path_cstr, static_cast<uint32_t>(mode));
+	std::filesystem::path path = std::filesystem::absolute(path_cstr);
+	// We don't want to patch files outside of the game dir
+	if (path.native().starts_with(GAME_ROOT_FOLDER.native())) {
+		auto relative_path = std::filesystem::relative(path, GAME_ROOT_FOLDER);
+		auto patch_path = PATCH_ROOT_FOLDER;
+		patch_path += relative_path;
+		if (std::filesystem::exists(patch_path)) {
+			auto patch_path_string = patch_path.string();
+			spdlog::debug("Using patched file for loose file {}", relative_path.string());
+			return s_mtfile_open_hook.thiscall<uint8_t>(_this, patch_path_string.c_str(), mode);
+		}
+	}
+
+	return s_mtfile_open_hook.thiscall<uint8_t>(_this, path_cstr, mode);
+}
+
+class FilePatcherModule: public Module {
+	virtual ~FilePatcherModule() {};
 
 	virtual void init() {
 		s_rarchive_load_hook = safetyhook::create_inline(0x1403af220, rarchive_load_hook);
+		s_mtfile_open_hook = safetyhook::create_inline(0x1402e75c0, mtfile_open_hook);
 	}
 
 	virtual void pre_main() {
 		build_dti_ext_mapping("cResource"_dti->mpChild);
 	}
 };
-REGISTER_MODULE(LooseLoaderModule);
+REGISTER_MODULE(FilePatcherModule);

@@ -113,3 +113,15 @@ struct MtStream : public MtObject {
 	virtual void skip(unsigned int) = 0;
 	virtual bool isAsyncOperationSucceeded() = 0;
 };
+
+struct MtFile: public MtObject {
+	enum MODE : int32_t {
+		MODE_UNDEFINED = 0x0010,
+		MODE_READ = 0x0011,
+		MODE_READ_ASYNC = 0x0012,
+		MODE_WRITE = 0x0013,
+		MODE_WRITE_APPEND = 0x0014,
+		MODE_READ_WRITE = 0x0015,
+		MODE_READ_WRITE_APPEND = 0x0016,
+	};
+};
