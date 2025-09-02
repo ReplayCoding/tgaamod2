@@ -148,7 +148,9 @@ uint8_t mtfile_open_hook(MtFile* _this, char const* path_cstr, MtFile::MODE mode
 		auto relative_path = std::filesystem::relative(path, GAME_ROOT_FOLDER);
 		auto patch_path = PATCH_ROOT_FOLDER;
 		patch_path += relative_path;
-		if (std::filesystem::exists(patch_path)) {
+
+		auto patch_file_status = std::filesystem::status(patch_path);
+		if (std::filesystem::exists(patch_file_status) && std::filesystem::is_regular_file(patch_file_status)) {
 			auto patch_path_string = patch_path.string();
 			SPDLOG_DEBUG("Using patched file for loose file {}", relative_path.string());
 			return s_mtfile_open_hook.thiscall<uint8_t>(_this, patch_path_string.c_str(), mode);
