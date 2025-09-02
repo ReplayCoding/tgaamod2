@@ -65,7 +65,7 @@ int main()
     PROCESS_INFORMATION process_info = {0};
 
     std::filesystem::path game_cwd = get_executable_path().parent_path();
-    std::filesystem::path game_binary = "TGAAC.exe.unpacked.exe";
+    std::filesystem::path game_binary = "TGAAC.exe";
     std::string game_cmdline = game_binary.string();
 
     std::filesystem::path dll_path = game_cwd;
