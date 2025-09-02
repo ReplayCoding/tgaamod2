@@ -40,6 +40,14 @@ void build_dti_ext_mapping(MtDTI* dti) {
 
 static safetyhook::InlineHook s_rarchive_load_hook;
 bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
+	std::filesystem::path archive_patch_root = PATCH_ROOT_FOLDER;
+	archive_patch_root += std::format("{}.arc\\", _this->mPath);
+	auto archive_patch_root_status = std::filesystem::status(archive_patch_root);
+
+	if (!(std::filesystem::exists(archive_patch_root_status) && std::filesystem::is_directory(archive_patch_root_status))) {
+		return s_rarchive_load_hook.thiscall<bool>(_this, stream);
+	}
+
 	rArchive::HEADER header = {};
 	if (stream->read(&header, sizeof(header)) != sizeof(header)) {
 		SPDLOG_ERROR("{}: incomplete header", _this->mPath);
@@ -88,17 +96,17 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 			return false;
 		}
 
-		std::filesystem::path patch_path = PATCH_ROOT_FOLDER;
+		std::filesystem::path patch_path = archive_patch_root;
 		patch_path += fmt::format("{}.{}", resource_info.path, s_dti_ext_mapping.at(dti));
+		auto patch_path_string = patch_path.string();
 		bool use_patch = std::filesystem::exists(patch_path);
-		SPDLOG_TRACE("{}[{}]: {} ({}) | use patch: {}",
+		SPDLOG_TRACE("{}[{}]: {} ({}) | use patch: {} @ {}",
 			_this->mPath, resource_index,
 			resource_info.path, dti->mName,
-			use_patch
+			use_patch, patch_path_string
 		);
 
 		if (use_patch) {
-			auto patch_path_string = patch_path.string();
 			SPDLOG_TRACE("Loading patch from path: {}", patch_path_string);
 			MtObject* file = "MtFile"_dti->newInstance<MtObject>();
 			MtStream* loose_file_stream = "MtFileStream"_dti->newInstance<MtStream>();
