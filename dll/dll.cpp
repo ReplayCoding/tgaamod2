@@ -25,7 +25,7 @@ void get_system_time_as_file_time_hook_impl(LPFILETIME lpSystemTimeAsFileTime)
         return;
     }
     if (!s_get_system_time_as_file_time_hook.disable().has_value()) {
-        spdlog::error("Failed to disable GetSystemTimeAsFileTime hook, refusing to setup modules");
+        SPDLOG_ERROR("Failed to disable GetSystemTimeAsFileTime hook, refusing to setup modules");
         return;
     };
 
@@ -50,47 +50,18 @@ void reset_security_cookie(uintptr_t module_base_address) {
     *security_cookie = 0x2b992ddfa232;
 }
 
-static safetyhook::InlineHook s_get_environment_variable_a_hook;
-DWORD get_environment_variable_a_hook_hook_impl(LPCSTR lpName, LPSTR lpBuffer, DWORD nSize) {
-    if (strcmp(lpName, "SteamAppId") == 0) {
-        const auto APPID = "1158850";
-        if (lpBuffer != nullptr) {
-            strncpy(lpBuffer, APPID, nSize);
-        }
-
-        return strlen(APPID);
-    }
-
-    return s_get_environment_variable_a_hook.call<DWORD>(lpName, lpBuffer, nSize);
-}
-
 void setup_logging()
 {
-    AttachConsole(ATTACH_PARENT_PROCESS);
+    AllocConsole();
     spdlog::set_level(spdlog::level::trace);
 }
 
 void on_dll_attach()
 {
     setup_logging();
-    SPDLOG_INFO("Injected");
 #ifdef IS_DEBUG
     SPDLOG_WARN("This is a debug build");
 #endif
-
-    PWSTR thread_desc_ptr = NULL;
-    HRESULT hr = GetThreadDescription(GetCurrentThread(), &thread_desc_ptr);
-    if (FAILED(hr))
-    {
-        SPDLOG_ERROR("Couldn't get thread description: " + std::to_string(hr));
-        return;
-    }
-
-    std::wstring thread_desc = std::wstring(thread_desc_ptr);
-    LocalFree(thread_desc_ptr);
-    int main_thread_id = std::stoi(thread_desc);
-    SPDLOG_INFO("Main thread is: {}", main_thread_id);
-    SPDLOG_INFO("Commandline is: {}", GetCommandLineA());
 
     // GetSystemTimeAsFileTime is called by __security_init_cookie before
     // anything else is called, so we can hook it to run befor any
@@ -101,16 +72,9 @@ void on_dll_attach()
         SPDLOG_ERROR("Failed to get main module info: {}", GetLastError());
         return;
     }
-    SPDLOG_INFO("Main module base: {}", fmt::ptr(main_module_info.lpBaseOfDll));
     // if we don't reset this, __security_init_cookie will skip over calling GetSystemTimeAsFileTime
     reset_security_cookie(reinterpret_cast<uintptr_t>(main_module_info.lpBaseOfDll));
     s_get_system_time_as_file_time_hook = safetyhook::create_inline(GetSystemTimeAsFileTime, get_system_time_as_file_time_hook_impl);
-    
-    // trick the steamclient dll into thinking it's been launched from steam
-    s_get_environment_variable_a_hook = safetyhook::create_inline(GetEnvironmentVariableA, get_environment_variable_a_hook_hook_impl);
-
-    HANDLE main_thread = OpenThread(THREAD_SUSPEND_RESUME, FALSE, main_thread_id);
-    ResumeThread(main_thread);
 }
 
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpReserved)
@@ -129,4 +93,44 @@ BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpReserved)
     }
 
     return true;
+}
+
+extern "C"
+__declspec(dllexport)
+HRESULT WINAPI DirectInput8Create(
+    HINSTANCE hinst,
+    DWORD dwVersion,
+    REFIID riidltf,
+    LPVOID* ppvOut,
+    LPUNKNOWN punkOuter
+) {
+    static HMODULE s_dinput8_module = nullptr;
+    if (!s_dinput8_module) {
+        wchar_t system_dir[MAX_PATH] = {};
+        if (GetSystemDirectoryW(system_dir, MAX_PATH) == 0) {
+            SPDLOG_ERROR("Failed to get system folder: {}", GetLastError());
+            return E_FAIL;
+        }
+        std::wstring real_dinput8_path = std::wstring(system_dir) + L"\\dinput8.dll";
+        s_dinput8_module = LoadLibraryW(real_dinput8_path.c_str());
+        if (s_dinput8_module == nullptr) {
+            SPDLOG_ERROR("Failed to load real dinput8.dll: {}", GetLastError());
+            return E_FAIL;
+        }
+    }
+
+    using DirectInput8CreateFuncPtr = HRESULT(*)(
+        HINSTANCE hinst,
+        DWORD dwVersion,
+        REFIID riidltf,
+        LPVOID* ppvOut,
+        LPUNKNOWN punkOuter
+    );
+    auto dinput8_create = reinterpret_cast<DirectInput8CreateFuncPtr>(GetProcAddress(s_dinput8_module, "DirectInput8Create"));
+    if (dinput8_create == nullptr) {
+        SPDLOG_ERROR("Failed to get DirectInput8Create from real dinput8.dll: {}", GetLastError());
+        return E_FAIL;
+    }
+
+    return dinput8_create(hinst, dwVersion, riidltf, ppvOut, punkOuter);
 }
