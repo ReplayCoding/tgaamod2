@@ -5,6 +5,8 @@
 #include <psapi.h>
 #include <string>
 #include <spdlog/spdlog.h>
+#include <spdlog/sinks/stdout_color_sinks.h>
+#include <spdlog/sinks/basic_file_sink.h>
 #include <safetyhook.hpp>
 
 static safetyhook::InlineHook s_main_hook;
@@ -52,7 +54,17 @@ void reset_security_cookie(uintptr_t module_base_address) {
 
 void setup_logging()
 {
+    auto file_sink = std::make_shared<spdlog::sinks::basic_file_sink_mt>("tgaamod2.log", true);
+
+#ifdef IS_DEBUG
     AllocConsole();
+    auto console_sink = std::make_shared<spdlog::sinks::stdout_color_sink_mt>();
+    auto sink = std::make_shared<spdlog::logger>("tgaamod2", spdlog::sinks_init_list { console_sink, file_sink });
+#else
+    auto sink = std::make_shared<spdlog::logger>("tgaamod2", file_sink);
+#endif
+    spdlog::set_default_logger(sink);
+
     spdlog::set_level(spdlog::level::trace);
 }
 
