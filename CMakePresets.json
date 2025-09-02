@@ -2,27 +2,31 @@
   "version": 3,
   "configurePresets": [
     {
-      "name": "default",
+      "name": "base",
       "generator": "Visual Studio 17 2022",
       "binaryDir": "${sourceDir}/build",
-      "installDir": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\TGAAC",
       "cacheVariables": {
         "CMAKE_TOOLCHAIN_FILE": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake",
         "VCPKG_TARGET_TRIPLET": "x64-windows-mixed",
         "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets"
       }
+    },
+    {
+      "name": "dev",
+      "inherits": "base",
+      "installDir": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\TGAAC"
     }
   ],
   "buildPresets": [
     {
-      "name": "Release (with debug info)",
+      "name": "Dev Release (with debug info)",
       "configuration": "RelWithDebInfo",
-      "configurePreset": "default"
+      "configurePreset": "dev"
     },
     {
-      "name": "Debug",
+      "name": "Dev Debug",
       "configuration": "Debug",
-      "configurePreset": "default"
+      "configurePreset": "dev"
     }
   ]
 }
