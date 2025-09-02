@@ -11,22 +11,17 @@
         "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets"
       }
     },
-    {
-      "name": "dev",
-      "inherits": "base",
-      "installDir": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\TGAAC"
-    }
   ],
   "buildPresets": [
     {
-      "name": "Dev Release (with debug info)",
+      "name": "Release (with debug info)",
       "configuration": "RelWithDebInfo",
-      "configurePreset": "dev"
+      "configurePreset": "base"
     },
     {
-      "name": "Dev Debug",
+      "name": "Debug",
       "configuration": "Debug",
-      "configurePreset": "dev"
+      "configurePreset": "base"
     }
   ]
 }
