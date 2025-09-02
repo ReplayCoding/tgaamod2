@@ -8,7 +8,13 @@ add_library(
 install(TARGETS tgaamod2 DESTINATION ".")
 install(FILES $<TARGET_PDB_FILE:tgaamod2> DESTINATION "." OPTIONAL)
 
-target_compile_definitions(tgaamod2 PRIVATE $<$<CONFIG:Debug>:IS_DEBUG>)
+target_compile_definitions(tgaamod2 PRIVATE
+    $<$<CONFIG:Debug>:IS_DEBUG>
+    $<IF:$<CONFIG:Debug>,
+        SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE,
+        SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_DEBUG
+    >
+)
 
 target_include_directories(tgaamod2 PRIVATE ${CMAKE_CURRENT_LIST_DIR})
 
