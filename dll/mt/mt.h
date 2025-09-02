@@ -125,3 +125,9 @@ struct MtFile: public MtObject {
 		MODE_READ_WRITE_APPEND = 0x0016,
 	};
 };
+
+namespace MtCRC {
+	inline uint32_t getCRC(const char* string, uint32_t init = 0xFFFFFFFF) {
+		return call<uint32_t>(0x14033bd60, string, init);
+	}
+}
