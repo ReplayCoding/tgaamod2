@@ -3,7 +3,9 @@ add_library(
     dll.cpp
     module.cpp
     mt/mt.cpp
-    modules/file_patcher.cpp)
+    modules/file_patcher.cpp
+    modules/allow_graphics_debugger.cpp
+)
 
 set_target_properties(
     tgaamod2 PROPERTIES

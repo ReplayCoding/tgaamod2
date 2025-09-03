@@ -169,8 +169,6 @@ uint8_t mtfile_open_hook(MtFile* _this, char const* path_cstr, MtFile::MODE mode
 }
 
 class FilePatcherModule: public Module {
-	virtual ~FilePatcherModule() {};
-
 	virtual void init() {
 		s_rarchive_load_hook = safetyhook::create_inline(0x1403af220, rarchive_load_hook);
 		s_mtfile_open_hook = safetyhook::create_inline(0x1402e75c0, mtfile_open_hook);
