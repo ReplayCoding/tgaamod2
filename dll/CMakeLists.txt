@@ -5,12 +5,17 @@ add_library(
     mt/mt.cpp
     modules/file_patcher.cpp)
 
-set_target_properties(tgaamod2 PROPERTIES OUTPUT_NAME "dinput8")
+set_target_properties(
+    tgaamod2 PROPERTIES
+    OUTPUT_NAME "dinput8"
+    INTERPROCEDURAL_OPTIMIZATION ON
+)
 install(TARGETS tgaamod2 DESTINATION ".")
 
 install(FILES $<TARGET_PDB_FILE:tgaamod2> DESTINATION "." OPTIONAL)
 
-target_compile_definitions(tgaamod2 PRIVATE
+target_compile_definitions(
+    tgaamod2 PRIVATE
     $<$<CONFIG:Debug>:IS_DEBUG>
     $<IF:$<CONFIG:Debug>,
         SPDLOG_ACTIVE_LEVEL=SPDLOG_LEVEL_TRACE,
