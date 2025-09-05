@@ -1,6 +1,7 @@
 #include "module.h"
 #include "mt/resource.h"
 #include "func.h"
+#include "offsets.h"
 
 #include <unordered_map>
 #include <memory>
@@ -84,7 +85,7 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 			decompress_stream_allocator->memAlloc(sizeof(rArchive::DecompressStream), 0x10)
 		)
 	};
-	call<void>(0x1403aea20, decompress_stream.get(), stream, _this); // rArchive::DecompressStream::DecompressStream
+	call<void>(offsets::rarchive_decompressstream_constructor, decompress_stream.get(), stream, _this); // rArchive::DecompressStream::DecompressStream
 
 	for (size_t resource_index = 0; resource_index < header.resource_num; resource_index++) {
 		auto resource_info = resource_infos[resource_index];
@@ -110,8 +111,8 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 			SPDLOG_TRACE("Loading patch from path: {}", patch_path_string);
 			MtObject* file = "MtFile"_dti->newInstance<MtObject>();
 			MtStream* loose_file_stream = "MtFileStream"_dti->newInstance<MtStream>();
-			call<void>(0x1402e6440, file, patch_path_string.c_str(), 0x11); // MtFile::MtFile(const char* file, MODE_READ)
-			call<void>(0x140338fa0, loose_file_stream, file); // MtFileStream::MtFileStream(file)
+			call<void>(offsets::mtfile_constructor, file, patch_path_string.c_str(), 0x11); // MtFile::MtFile(const char* file, MODE_READ)
+			call<void>(offsets::mtfilestream_constructor, loose_file_stream, file); // MtFileStream::MtFileStream(file)
 			
 			resource = (*sResource::mpInstance)->create(loose_file_stream, dti, resource_info.path, static_cast<sResource::QUALITY>(resource_info.quality));
 			
@@ -130,7 +131,7 @@ bool rarchive_load_hook(rArchive* _this, MtStream* stream) {
 			decompress_stream->mZStream.opaque = nullptr;
 			decompress_stream->mZStream.next_in = 0;
 			decompress_stream->mZStream.avail_in = 0;
-			call<void>(0x1409115b0, &decompress_stream->mZStream, "1.2.8", 0x58); // inflateInit
+			call<void>(offsets::inflateinit, &decompress_stream->mZStream, "1.2.8", 0x58); // inflateInit
 
 			resource = (*sResource::mpInstance)->create(decompress_stream.get(), dti, resource_info.path, static_cast<sResource::QUALITY>(resource_info.quality));
 			
@@ -170,8 +171,8 @@ uint8_t mtfile_open_hook(MtFile* _this, char const* path_cstr, MtFile::MODE mode
 
 class FilePatcherModule: public Module {
 	virtual void init() {
-		s_rarchive_load_hook = safetyhook::create_inline(0x1403af220, rarchive_load_hook);
-		s_mtfile_open_hook = safetyhook::create_inline(0x1402e75c0, mtfile_open_hook);
+		s_rarchive_load_hook = safetyhook::create_inline(offsets::rarchive_load, rarchive_load_hook);
+		s_mtfile_open_hook = safetyhook::create_inline(offsets::mtfile_open, mtfile_open_hook);
 	}
 
 	virtual void pre_main() {

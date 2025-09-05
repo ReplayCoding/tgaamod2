@@ -1,5 +1,6 @@
 #include "mt.h"
 #include "func.h"
+#include "offsets.h"
 
 #include <cstdint>
 
@@ -11,10 +12,6 @@ struct cResource : public MtObject {
 
 	virtual void unk_5() = 0;
 	virtual char const* getExt() = 0;
-
-	inline void release() {
-		call<void>(0x1403a2150, this);
-	}
 };
 static_assert(sizeof(cResource) == 0xb0);
 
@@ -37,7 +34,7 @@ struct sResource: public MtObject {
 	virtual void unk_10() = 0;
 	virtual cResource* create(MtStream*, MtDTI*, char const*, QUALITY) = 0;
 
-	inline static sResource** mpInstance = reinterpret_cast<sResource**>(0x140b88198);
+	inline static sResource** mpInstance = reinterpret_cast<sResource**>(offsets::sresource_mpinstance);
 };
 
 struct rArchive : public cResource {

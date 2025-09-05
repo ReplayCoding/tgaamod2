@@ -1,5 +1,6 @@
 #pragma once
 #include "func.h"
+#include "offsets.h"
 
 #include <cstdint>
 #include <type_traits>
@@ -83,7 +84,7 @@ struct MtAllocator : public MtObject {
 // don't think too hard about it
 namespace MtMemoryAllocator {
 	inline MtAllocator* getAllocator(MtDTI* dti) {
-		return call<MtAllocator*>(0x1402e52b0, dti);
+		return call<MtAllocator*>(offsets::mtallocator_getallocator, dti);
 	};
 };
 
@@ -128,6 +129,6 @@ struct MtFile: public MtObject {
 
 namespace MtCRC {
 	inline uint32_t getCRC(const char* string, uint32_t init = 0xFFFFFFFF) {
-		return call<uint32_t>(0x14033bd60, string, init);
+		return call<uint32_t>(offsets::mtcrc_getcrc, string, init);
 	}
 }

@@ -1,11 +1,12 @@
 #include "mt.h"
+#include "offsets.h"
 
 #include <iterator>
 #include <string>
 
-MtDTI* MtDTI::mDTI = reinterpret_cast<MtDTI*>(0x140ac0870);
+MtDTI* MtDTI::mDTI = reinterpret_cast<MtDTI*>(offsets::mtdti_mtdti);
 size_t MtDTI::HASH_TABLE_SIZE = 0x100;
-MtDTI** MtDTI::mpHashTable = reinterpret_cast<MtDTI**>(0x140ae6730);
+MtDTI** MtDTI::mpHashTable = reinterpret_cast<MtDTI**>(offsets::mtdti_mphashtable);
 const uint32_t DTI_CRC_MASK = 0x7FFFFFFF;
 
 MtDTI* MtDTI::from(const char* name) {

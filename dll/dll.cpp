@@ -1,5 +1,6 @@
 #include "mt/mt.h"
 #include "module.h"
+#include "offsets.h"
 
 #include <windows.h>
 #include <psapi.h>
@@ -34,10 +35,11 @@ void get_system_time_as_file_time_hook_impl(LPFILETIME lpSystemTimeAsFileTime)
     for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
         module->init();
     }
-    s_main_hook = safetyhook::create_inline(0x140056400, main_hook_impl);
+    s_main_hook = safetyhook::create_inline(offsets::main, main_hook_impl);
 }
 
 void reset_security_cookie(uintptr_t module_base_address) {
+    const uint64_t DEFAULT_SECURITY_COOKIE = 0x2b992ddfa232;
     auto dos_header = reinterpret_cast<IMAGE_DOS_HEADER*>(module_base_address);
     auto nt_header = reinterpret_cast<IMAGE_NT_HEADERS*>(module_base_address + dos_header->e_lfanew);
     
@@ -49,7 +51,7 @@ void reset_security_cookie(uintptr_t module_base_address) {
     auto dir = reinterpret_cast<IMAGE_LOAD_CONFIG_DIRECTORY*>(module_base_address + dir_info.VirtualAddress);
 
     auto security_cookie = reinterpret_cast<uint64_t*>(dir->SecurityCookie);
-    *security_cookie = 0x2b992ddfa232;
+    *security_cookie = DEFAULT_SECURITY_COOKIE;
 }
 
 void setup_logging()
