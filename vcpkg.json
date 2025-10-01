@@ -2,6 +2,10 @@
   "dependencies": [
     "fmt",
     "spdlog",
-    "safetyhook"
+    "safetyhook",
+    {
+      "name": "imgui",
+      "features": [ "dx11-binding", "win32-binding"]
+    }
   ]
 }

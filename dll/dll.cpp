@@ -10,18 +10,32 @@
 #include <spdlog/sinks/basic_file_sink.h>
 #include <safetyhook.hpp>
 
+static safetyhook::InlineHook s_get_system_time_as_file_time_hook;
 static safetyhook::InlineHook s_main_hook;
-int main_hook_impl(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow) {
+static safetyhook::InlineHook s_sskeletonmain_constructor_hook;
+
+int main_hook(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow) {
     SPDLOG_INFO("DTI sanity check: rArchive name is {}", "rArchive"_dti->mName);
 
     for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
         module->pre_main();
     }
+
     return s_main_hook.call<int>(hInstance, hPrevInstance, pCmdLine, nCmdShow);
 }
 
-static safetyhook::InlineHook s_get_system_time_as_file_time_hook;
-void get_system_time_as_file_time_hook_impl(LPFILETIME lpSystemTimeAsFileTime)
+MtObject* sskeletonmain_constructor_hook(MtObject* _this) {
+    auto sskeleton_main = s_sskeletonmain_constructor_hook.call<MtObject*>(_this);
+    SPDLOG_INFO("sMain type is: {}", sskeleton_main->getDTI()->mName);
+
+    for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
+        module->pre_game_loop();
+    }
+
+    return sskeleton_main;
+}
+
+void get_system_time_as_file_time_hook(LPFILETIME lpSystemTimeAsFileTime)
 {
     s_get_system_time_as_file_time_hook.call<void>(lpSystemTimeAsFileTime);
     if (reinterpret_cast<uintptr_t>(_ReturnAddress()) != 0x140914752) {
@@ -35,7 +49,9 @@ void get_system_time_as_file_time_hook_impl(LPFILETIME lpSystemTimeAsFileTime)
     for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
         module->init();
     }
-    s_main_hook = safetyhook::create_inline(offsets::main, main_hook_impl);
+
+    s_sskeletonmain_constructor_hook = safetyhook::create_inline(offsets::sskeletonmain_constructor, sskeletonmain_constructor_hook);
+    s_main_hook = safetyhook::create_inline(offsets::main, main_hook);
 }
 
 void reset_security_cookie(uintptr_t module_base_address) {
@@ -88,7 +104,7 @@ void on_dll_attach()
     }
     // if we don't reset this, __security_init_cookie will skip over calling GetSystemTimeAsFileTime
     reset_security_cookie(reinterpret_cast<uintptr_t>(main_module_info.lpBaseOfDll));
-    s_get_system_time_as_file_time_hook = safetyhook::create_inline(GetSystemTimeAsFileTime, get_system_time_as_file_time_hook_impl);
+    s_get_system_time_as_file_time_hook = safetyhook::create_inline(GetSystemTimeAsFileTime, get_system_time_as_file_time_hook);
 }
 
 BOOL WINAPI DllMain(HINSTANCE hinstDLL, DWORD fdwReason, LPVOID lpReserved)

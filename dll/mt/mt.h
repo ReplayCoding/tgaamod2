@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <type_traits>
+#include <windows.h>
 
 struct MtAllocator;
 struct MtObject;
@@ -132,3 +133,18 @@ namespace MtCRC {
 		return call<uint32_t>(offsets::mtcrc_getcrc, string, init);
 	}
 }
+
+struct MtCriticalSection {
+	CRITICAL_SECTION mCSection;
+
+	inline void lock() { EnterCriticalSection(&mCSection); };
+	inline void unlock() { LeaveCriticalSection(&mCSection); };
+};
+
+struct MtVector3 {
+	float x, y, z, pad_;
+};
+
+struct MtRect {
+	int l, t, r, b;
+};

@@ -5,7 +5,7 @@ add_library(
     mt/mt.cpp
     modules/file_patcher.cpp
     modules/allow_graphics_debugger.cpp
- "offsets.h")
+    modules/overlay.cpp)
 
 set_target_properties(
     tgaamod2 PROPERTIES
@@ -30,5 +30,6 @@ target_include_directories(tgaamod2 PRIVATE ${CMAKE_CURRENT_LIST_DIR})
 find_package(spdlog CONFIG REQUIRED)
 find_package(safetyhook CONFIG REQUIRED)
 find_package(fmt CONFIG REQUIRED)
+find_package(imgui CONFIG REQUIRED)
 
-target_link_libraries(tgaamod2 PRIVATE spdlog::spdlog safetyhook::safetyhook fmt::fmt)
+target_link_libraries(tgaamod2 PRIVATE spdlog::spdlog safetyhook::safetyhook fmt::fmt imgui::imgui)

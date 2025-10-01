@@ -1,10 +1,14 @@
 #pragma once
 
 struct Module {
-	// Called before application main thread starts
+	// Called before application main thread starts (_start)
 	virtual void init();
-	// Called right before WinMain is called, after static initializers have been run
+	// Called before WinMain is called, after static initializers have been run (WinMain)
 	virtual void pre_main();
+	// Called before the game engine loop is about to run, but after systems have been set up (sSkeletonMain::sSkeletonMain)
+	virtual void pre_game_loop();
+	// Draw an ImGUI overlay
+	virtual void draw();
 
 	static Module* g_modules;
 	static inline void register_module(Module* module) {

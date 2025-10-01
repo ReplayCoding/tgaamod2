@@ -1,4 +1,7 @@
-#include "mt.h"
+#pragma once
+
+#include "mt/mt.h"
+#include "mt/system.h"
 #include "func.h"
 #include "offsets.h"
 
@@ -15,7 +18,7 @@ struct cResource : public MtObject {
 };
 static_assert(sizeof(cResource) == 0xb0);
 
-struct sResource: public MtObject {
+struct sResource: public cSystem {
 	enum QUALITY : uint32_t
 	{
 		QUALITY_LOWEST = 0x0,
@@ -25,11 +28,6 @@ struct sResource: public MtObject {
 		QUALITY_HIGHEST = 0x4
 	};
 
-	// TODO: cSystem inheritance
-	virtual void unk_5() = 0;
-	virtual void unk_6() = 0;
-	virtual void unk_7() = 0;
-	virtual void unk_8() = 0;
 	virtual void unk_9() = 0;
 	virtual void unk_10() = 0;
 	virtual cResource* create(MtStream*, MtDTI*, char const*, QUALITY) = 0;

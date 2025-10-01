@@ -15,4 +15,8 @@ namespace offsets {
 	const uintptr_t mtallocator_getallocator = 0x1402e52b0;
 	const uintptr_t mtcrc_getcrc = 0x14033bd60;
 	const uintptr_t sresource_mpinstance = 0x140b88198;
+	const uintptr_t srender_mpinstance = 0x140b89548;
+	const uintptr_t skeyboard_update_state = 0x1403ff230;
+	const uintptr_t smouse_update_state = 0x140400290;
+	const uintptr_t sskeletonmain_constructor = 0x140057530;
 };
