@@ -1,5 +1,6 @@
 #pragma once
 
+#include "mt/mt.h"
 
 struct Module {
 	// Called before application main thread starts (_start)
@@ -7,7 +8,7 @@ struct Module {
 	// Called before WinMain is called, after static initializers have been run (WinMain)
 	virtual void pre_main();
 	// Called before the game engine loop is about to run, but after systems have been set up (sSkeletonMain::sSkeletonMain)
-	virtual void pre_game_loop();
+	virtual void pre_game_loop(MtObject* skeleton_main);
 	
 	// Draws a noninteractive fullscreen overlay
 	virtual void draw_overlay();

@@ -25,14 +25,14 @@ int main_hook(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int 
 }
 
 MtObject* sskeletonmain_constructor_hook(MtObject* _this) {
-    auto sskeleton_main = s_sskeletonmain_constructor_hook.call<MtObject*>(_this);
-    SPDLOG_INFO("sMain type is: {}", sskeleton_main->getDTI()->mName);
+    s_sskeletonmain_constructor_hook.call<void>(_this);
+    SPDLOG_INFO("sMain type is: {}", _this->getDTI()->mName);
 
     for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
-        module->pre_game_loop();
+        module->pre_game_loop(_this);
     }
 
-    return sskeleton_main;
+    return _this;
 }
 
 void get_system_time_as_file_time_hook(LPFILETIME lpSystemTimeAsFileTime)
