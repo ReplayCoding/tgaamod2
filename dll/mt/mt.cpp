@@ -26,3 +26,16 @@ MtDTI* MtDTI::from(uint32_t crc) {
 
 	return nullptr;
 }
+
+MtProperty* MtPropertyList::find(const char* name) {
+	auto prop = this->mpElement;
+	while (prop != nullptr) {
+		if (strcmp(prop->mName, name) == 0) {
+			return prop;
+		}
+
+		prop = prop->mpPrev;
+	}
+
+	return nullptr;
+}

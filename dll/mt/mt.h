@@ -21,6 +21,35 @@ struct MtObject {
 	virtual MtDTI* getDTI() = 0;
 };
 
+struct MtProperty {
+	const char* mName;
+	uint32_t mType : 16;
+	uint32_t mAttr : 16;
+	MtObject* mpOwner;
+	union {
+		void* mpAdr;
+		void (MtObject::* mpGetter)();
+		void (MtObject::* mpGetter32)(uint32_t);
+		void (MtObject::* mpGetter64)(uint64_t);
+	};
+	union {
+		uint32_t mCount;
+		void (MtObject::* mpGetCount)();
+	};
+	void (MtObject::* mpSetter)();
+	void (MtObject::* mpSetCount)();
+	uint32_t mIndex;
+	MtProperty* mpNext;
+	MtProperty* mpPrev;
+};
+static_assert(sizeof(MtProperty) == 0x50);
+
+struct MtPropertyList : public MtObject {
+	MtProperty* mpElement;
+
+	MtProperty* find(const char* name);
+};
+
 struct MtDTI {
 	enum ATTR : int32_t
 	{
