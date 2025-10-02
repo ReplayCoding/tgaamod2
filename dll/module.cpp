@@ -4,4 +4,5 @@ Module* Module::g_modules = {};
 void Module::init() {}
 void Module::pre_main() {}
 void Module::pre_game_loop() {}
-void Module::draw() {}
+void Module::draw_overlay() {}
+void ModuleMenu::draw_menu() {}

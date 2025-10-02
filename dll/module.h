@@ -1,5 +1,6 @@
 #pragma once
 
+
 struct Module {
 	// Called before application main thread starts (_start)
 	virtual void init();
@@ -7,8 +8,9 @@ struct Module {
 	virtual void pre_main();
 	// Called before the game engine loop is about to run, but after systems have been set up (sSkeletonMain::sSkeletonMain)
 	virtual void pre_game_loop();
-	// Draw an ImGUI overlay
-	virtual void draw();
+	
+	// Draws a noninteractive fullscreen overlay
+	virtual void draw_overlay();
 
 	static Module* g_modules;
 	static inline void register_module(Module* module) {
@@ -17,12 +19,19 @@ struct Module {
 		g_modules = module;
 	}
 	Module* m_next = nullptr;
+	const char* m_name = nullptr;
+};
+
+struct ModuleMenu {
+	virtual void draw_menu() = 0;
 };
 
 #define REGISTER_MODULE(module) \
 	struct _RegisterModule_##module { \
 		_RegisterModule_##module() { \
-			Module::register_module(new module()); \
+			auto instance = new module(); \
+			instance->m_name = #module;\
+			Module::register_module(instance); \
 		} \
 	}; \
 	static _RegisterModule_##module _s_register_module_##module;

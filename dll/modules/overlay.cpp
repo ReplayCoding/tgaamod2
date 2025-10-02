@@ -25,6 +25,9 @@ static sRender::DISPLAY* s_display = nullptr;
 static ID3D11DeviceContext* s_device_context = nullptr;
 static ID3D11RenderTargetView* s_render_target_view = nullptr;
 
+static bool s_draw_overlay = true;
+static bool s_draw_menu = false;
+
 ID3D11Device* get_device_from_display(sRender::DISPLAY* display) {
 	ID3D11Device* device = nullptr;
 	display->pSwapChain->GetDevice(__uuidof(ID3D11Device), reinterpret_cast<void**>(&device));
@@ -64,8 +67,33 @@ HRESULT STDMETHODCALLTYPE present_hook(IDXGISwapChain* _this, UINT SyncInterval,
 		ImGui_ImplWin32_NewFrame();
 		ImGui::NewFrame();
 
-		for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
-			module->draw();
+		if (s_draw_overlay) {
+			ImGui::SetNextWindowPos(ImVec2(0, 0));
+			ImGui::SetNextWindowSize(ImGui::GetIO().DisplaySize);
+			auto window_flags =
+				ImGuiWindowFlags_NoBackground |
+				ImGuiWindowFlags_NoNav |
+				ImGuiWindowFlags_NoDecoration |
+				ImGuiWindowFlags_NoInputs |
+				ImGuiWindowFlags_NoFocusOnAppearing;
+			ImGui::Begin("Overlay", nullptr, window_flags);
+			for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
+				module->draw_overlay();
+			}
+			ImGui::End();
+		}
+
+		if (s_draw_menu) {
+			ImGui::Begin("Debug Menu");
+			for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
+				if (auto menu = dynamic_cast<ModuleMenu*>(module)) {
+					if (ImGui::CollapsingHeader(module->m_name)) {
+						menu->draw_menu();
+					}
+				}
+
+			}
+			ImGui::End();
 		}
 
 		ImGui::Render();
@@ -94,6 +122,11 @@ HRESULT STDMETHODCALLTYPE resize_buffers_hook(IDXGISwapChain* _this, UINT Buffer
 };
 
 LRESULT wndproc_hook(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam) {
+	if (uMsg == WM_KEYDOWN && wParam == VK_INSERT) {
+		s_draw_menu = !s_draw_menu;
+		return TRUE;
+	}
+
 	if (ImGui_ImplWin32_WndProcHandler(hwnd, uMsg, wParam, lParam) == TRUE)
 	{
 		return TRUE;
@@ -116,7 +149,7 @@ void initialize_imgui(sRender::DISPLAY* display) {
 	s_old_wndproc = reinterpret_cast<WNDPROC>(SetWindowLongPtr(display->hWnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(wndproc_hook)));
 }
 
-class OverlayModule : public Module {
+class OverlayModule : public Module, public ModuleMenu {
 	void pre_game_loop() {
 		s_display = &(*sRender::mpInstance)->mDisplay[0];
 		initialize_imgui(s_display);
@@ -126,6 +159,10 @@ class OverlayModule : public Module {
 
 		s_skeyboard_update_state_hook = safetyhook::create_inline(offsets::skeyboard_update_state, skeyboard_update_state_hook);
 		s_smouse_update_state_hook = safetyhook::create_inline(offsets::smouse_update_state, smouse_update_state_hook);
+	}
+	
+	void draw_menu() {
+		ImGui::Checkbox("Draw overlay", &s_draw_overlay);
 	}
 };
 REGISTER_MODULE(OverlayModule)
