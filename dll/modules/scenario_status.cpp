@@ -20,7 +20,7 @@ struct ScenarioStatusModule : public Module {
 
 		ImGui::Text("Scenario type: %s", (*s_sscenario)->getDTI()->mName);
 
-		auto life =        reinterpret_cast<uint32_t*>(prop_list->find("mLife")->mpAdr);
+		auto life =        *reinterpret_cast<uint32_t*>(prop_list->find("mLife")->mpAdr);
 		auto sce_mode =    *reinterpret_cast<uint32_t*>(prop_list->find("mSceMode")->mpAdr);
 		auto scene_no =    *reinterpret_cast<uint32_t*>(prop_list->find("mSceneNo")->mpAdr);
 		auto chapter_no =  *reinterpret_cast<uint32_t*>(prop_list->find("mChapterNo")->mpAdr);
