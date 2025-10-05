@@ -24,9 +24,12 @@ static safetyhook::VmHook s_resize_buffers_hook = {};
 static sRender::DISPLAY* s_display = nullptr;
 static ID3D11DeviceContext* s_device_context = nullptr;
 static ID3D11RenderTargetView* s_render_target_view = nullptr;
-
-static bool s_draw_overlay = true;
 static bool s_draw_menu = false;
+#ifdef IS_DEBUG
+static bool s_draw_overlay = true;
+#else
+static bool s_draw_overlay = false;
+#endif
 
 ID3D11Device* get_device_from_display(sRender::DISPLAY* display) {
 	ID3D11Device* device = nullptr;
@@ -88,7 +91,9 @@ HRESULT STDMETHODCALLTYPE present_hook(IDXGISwapChain* _this, UINT SyncInterval,
 			for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
 				if (auto menu = dynamic_cast<ModuleMenu*>(module)) {
 					if (ImGui::CollapsingHeader(module->m_name)) {
+						ImGui::BeginChild(module->m_name, ImVec2(0, 0), ImGuiChildFlags_Borders);
 						menu->draw_menu();
+						ImGui::EndChild();
 					}
 				}
 
@@ -150,7 +155,7 @@ void initialize_imgui(sRender::DISPLAY* display) {
 }
 
 class OverlayModule : public Module, public ModuleMenu {
-	void pre_game_loop() {
+	virtual void pre_game_loop(MtObject*) {
 		s_display = &(*sRender::mpInstance)->mDisplay[0];
 		initialize_imgui(s_display);
 		s_swapchain_vmt = safetyhook::create_vmt(s_display->pSwapChain);
@@ -161,7 +166,7 @@ class OverlayModule : public Module, public ModuleMenu {
 		s_smouse_update_state_hook = safetyhook::create_inline(offsets::smouse_update_state, smouse_update_state_hook);
 	}
 	
-	void draw_menu() {
+	virtual void draw_menu() {
 		ImGui::Checkbox("Draw overlay", &s_draw_overlay);
 	}
 };
