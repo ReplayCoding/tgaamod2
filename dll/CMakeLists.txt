@@ -5,7 +5,10 @@ add_library(
     mt/mt.cpp
     modules/file_patcher.cpp
     modules/allow_graphics_debugger.cpp
-    modules/overlay.cpp "modules/scenario_status.cpp")
+    modules/overlay.cpp
+    modules/scenario_status.cpp
+    modules/struct_viewer.cpp
+)
 
 set_target_properties(
     tgaamod2 PROPERTIES
