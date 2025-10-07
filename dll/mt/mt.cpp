@@ -4,7 +4,7 @@
 #include <iterator>
 #include <string>
 
-MtDTI* MtDTI::mDTI = reinterpret_cast<MtDTI*>(offsets::mtdti_mtdti);
+MtDTI* MtDTI::mDTI = reinterpret_cast<MtDTI*>(offsets::mtdti_mdti);
 size_t MtDTI::HASH_TABLE_SIZE = 0x100;
 MtDTI** MtDTI::mpHashTable = reinterpret_cast<MtDTI**>(offsets::mtdti_mphashtable);
 const uint32_t DTI_CRC_MASK = 0x7FFFFFFF;

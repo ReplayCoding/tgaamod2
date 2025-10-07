@@ -1,10 +1,13 @@
 #include "mt/mt.h"
 #include "module.h"
 #include "offsets.h"
+#include "dti_dump.h"
 
 #include <windows.h>
 #include <psapi.h>
 #include <string>
+#include <string_view>
+#include <ranges>
 #include <spdlog/spdlog.h>
 #include <spdlog/sinks/stdout_color_sinks.h>
 #include <spdlog/sinks/basic_file_sink.h>
@@ -13,6 +16,8 @@
 static safetyhook::InlineHook s_get_system_time_as_file_time_hook;
 static safetyhook::InlineHook s_main_hook;
 static safetyhook::InlineHook s_sskeletonmain_constructor_hook;
+
+static std::optional<std::wstring> s_dti_dump_path = std::nullopt;
 
 int main_hook(HINSTANCE hInstance, HINSTANCE hPrevInstance, PWSTR pCmdLine, int nCmdShow) {
     SPDLOG_INFO("DTI sanity check: rArchive name is {}", "rArchive"_dti->mName);
@@ -28,6 +33,13 @@ MtObject* sskeletonmain_constructor_hook(MtObject* _this) {
     s_sskeletonmain_constructor_hook.call<void>(_this);
     SPDLOG_INFO("sMain type is: {}", _this->getDTI()->mName);
 
+    if (s_dti_dump_path.has_value()) {
+        dump_all_dti(s_dti_dump_path.value());
+        // The process is trashed, so don't even try to continue
+        MessageBoxA(NULL, "Finished dumping DTI. The process will now exit", "Finished", MB_OK | MB_TOPMOST | MB_TASKMODAL);
+        ExitProcess(0);
+    }
+    
     for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
         module->pre_game_loop(_this);
     }
@@ -48,6 +60,10 @@ void get_system_time_as_file_time_hook(LPFILETIME lpSystemTimeAsFileTime)
 
     for (Module* module = Module::g_modules; module != nullptr; module = module->m_next) {
         module->init();
+    }
+
+    if (s_dti_dump_path.has_value()) {
+        setup_dti_size_hook();
     }
 
     s_sskeletonmain_constructor_hook = safetyhook::create_inline(offsets::sskeletonmain_constructor, sskeletonmain_constructor_hook);
@@ -83,7 +99,7 @@ void setup_logging()
 #endif
     spdlog::set_default_logger(sink);
 
-    spdlog::set_level(spdlog::level::trace);
+    spdlog::set_level(spdlog::level::debug);
 }
 
 void on_dll_attach()
@@ -102,6 +118,9 @@ void on_dll_attach()
         SPDLOG_ERROR("Failed to get main module info: {}", GetLastError());
         return;
     }
+
+    s_dti_dump_path = get_dti_dump_output_file();
+
     // if we don't reset this, __security_init_cookie will skip over calling GetSystemTimeAsFileTime
     reset_security_cookie(reinterpret_cast<uintptr_t>(main_module_info.lpBaseOfDll));
     s_get_system_time_as_file_time_hook = safetyhook::create_inline(GetSystemTimeAsFileTime, get_system_time_as_file_time_hook);

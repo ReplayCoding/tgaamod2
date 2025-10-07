@@ -1,13 +1,13 @@
 add_library(
     tgaamod2 MODULE
     dll.cpp
+    dti_dump.cpp
     module.cpp
     mt/mt.cpp
     modules/file_patcher.cpp
     modules/allow_graphics_debugger.cpp
     modules/overlay.cpp
     modules/scenario_status.cpp
-    modules/struct_viewer.cpp
 )
 
 set_target_properties(

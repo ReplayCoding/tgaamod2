@@ -22,6 +22,9 @@ struct MtObject {
 };
 
 struct MtProperty {
+	static inline const uint16_t ATTR_ARRAY   =  32;
+	static inline const uint16_t ATTR_DYNAMIC = 128;
+
 	const char* mName;
 	uint32_t mType : 16;
 	uint32_t mAttr : 16;

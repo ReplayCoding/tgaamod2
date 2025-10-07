@@ -10,8 +10,9 @@ namespace offsets {
 	const uintptr_t inflateinit = 0x1409115b0;
 	const uintptr_t rarchive_load = 0x1403af220;
 	const uintptr_t mtfile_open = 0x1402e75c0;
-	const uintptr_t mtdti_mtdti = 0x140ac0870;
+	const uintptr_t mtdti_mdti = 0x140ac0870;
 	const uintptr_t mtdti_mphashtable = 0x140ae6730;
+	const uintptr_t mtdti_constructor = 0x1402e5610;
 	const uintptr_t mtallocator_getallocator = 0x1402e52b0;
 	const uintptr_t mtcrc_getcrc = 0x14033bd60;
 	const uintptr_t sresource_mpinstance = 0x140b88198;
