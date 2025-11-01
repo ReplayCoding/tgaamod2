@@ -5,6 +5,8 @@
 #include <cstdint>
 #include <type_traits>
 #include <windows.h>
+#include <bit>
+#include <stdexcept>
 
 struct MtAllocator;
 struct MtObject;
@@ -22,8 +24,105 @@ struct MtObject {
 };
 
 struct MtProperty {
+	enum TYPE: int32_t {
+		TYPE_UNDEFINED = 0,
+		TYPE_CLASS,
+		TYPE_CLASSREF,
+		TYPE_BOOL,
+		TYPE_U8,
+		TYPE_U16,
+		TYPE_U32,
+		TYPE_U64,
+		TYPE_S8,
+		TYPE_S16,
+		TYPE_S32,
+		TYPE_S64,
+		TYPE_F32,
+		TYPE_F64,
+		TYPE_STRING,
+		TYPE_COLOR,
+		TYPE_POINT,
+		TYPE_SIZE,
+		TYPE_RECT,
+		TYPE_MATRIX44,
+		TYPE_VECTOR3,
+		TYPE_VECTOR4,
+		TYPE_QUATERNION,
+		TYPE_PROPERTY,
+		TYPE_EVENT,
+		TYPE_GROUP,
+		TYPE_PAGEBEGIN,
+		TYPE_PAGEEND,
+		TYPE_EVENT32,
+		TYPE_ARRAY,
+		TYPE_PROPERTYLIST,
+		TYPE_GROUPEND,
+		TYPE_CSTRING,
+		TYPE_TIME,
+		TYPE_FLOAT2,
+		TYPE_FLOAT3,
+		TYPE_FLOAT4,
+		TYPE_FLOAT3X3,
+		TYPE_FLOAT4X3,
+		TYPE_FLOAT4X4,
+		TYPE_EASECURVE,
+		TYPE_LINE,
+		TYPE_LINESEGMENT,
+		TYPE_RAY,
+		TYPE_PLANE,
+		TYPE_SPHERE,
+		TYPE_CAPSULE,
+		TYPE_AABB,
+		TYPE_OBB,
+		TYPE_CYLINDER,
+		TYPE_TRIANGLE,
+		TYPE_CONE,
+		TYPE_TORUS,
+		TYPE_ELLPSOID,
+		TYPE_RANGE,
+		TYPE_RANGEF,
+		TYPE_RANGEU16,
+		TYPE_HERMITECURVE,
+		TYPE_ENUMLIST,
+		TYPE_FLOAT3X4,
+		TYPE_LINESEGMENT4,
+		TYPE_AABB4,
+		TYPE_OSCILLATOR,
+		TYPE_VARIABLE,
+		TYPE_VECTOR2,
+		TYPE_MATRIX33,
+		TYPE_RECT3D_XZ,
+		TYPE_RECT3D,
+		TYPE_RECT3D_COLLISION,
+		TYPE_PLANE_XZ,
+		TYPE_RAY_Y,
+		TYPE_POINTF,
+		TYPE_SIZEF,
+		TYPE_RECTF,
+		TYPE_EVENT64,
+
+		TYPE_END,
+		TYPE_CUSTOM = 0x0080,
+	};
+
 	static inline const uint16_t ATTR_ARRAY   =  32;
 	static inline const uint16_t ATTR_DYNAMIC = 128;
+
+	template <typename T>
+	T getValue() {
+		if ((this->mAttr & ATTR_ARRAY) != 0) {
+			throw std::runtime_error("TODO: implement arrays");
+		}
+
+		if ((this->mAttr & ATTR_DYNAMIC) != 0) {
+			using GetterType = T(MtObject::*)();
+			auto getter = std::bit_cast<GetterType>(this->mpGetter);
+			return (this->mpOwner->*getter)();
+		}
+		else {
+			return *std::bit_cast<T*>(this->mpAdr);
+		}
+	}
 
 	const char* mName;
 	uint32_t mType : 16;

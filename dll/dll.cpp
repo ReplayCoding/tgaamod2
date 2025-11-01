@@ -34,7 +34,7 @@ MtObject* sskeletonmain_constructor_hook(MtObject* _this) {
     SPDLOG_INFO("sMain type is: {}", _this->getDTI()->mName);
 
     if (s_dti_dump_path.has_value()) {
-        dump_all_dti(s_dti_dump_path.value());
+        dump_all_dti(_this, s_dti_dump_path.value());
         // The process is trashed, so don't even try to continue
         MessageBoxA(NULL, "Finished dumping DTI. The process will now exit", "Finished", MB_OK | MB_TOPMOST | MB_TASKMODAL);
         ExitProcess(0);

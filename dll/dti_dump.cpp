@@ -59,11 +59,16 @@ static void to_json(nlohmann::ordered_json& j, const DumpedProp& prop) {
 	j["count_setter"] = prop.count_setter;
 }
 
-void dump_props(MtDTI* dti, std::vector<DumpedProp>* dumped_props) {
+void dump_props(MtDTI* dti, MtObject* object, std::vector<DumpedProp>* dumped_props) {
 	__try {
-		MtObject* obj = dti->_newInstance();
+		bool should_delete_object = false;
+		if (object == nullptr) {
+			object = dti->_newInstance();
+			should_delete_object = true;
+		}
+
 		MtPropertyList* list = "MtPropertyList"_dti->newInstance<MtPropertyList>();
-		obj->createProperty(list);
+		object->createProperty(list);
 
 		for (auto prop = list->mpElement; prop != nullptr; prop = prop->mpPrev) {
 			DumpedProp dumped_prop = {
@@ -89,7 +94,9 @@ void dump_props(MtDTI* dti, std::vector<DumpedProp>* dumped_props) {
 		}
 
 		delete list;
-		delete obj;
+		if (should_delete_object) {
+			delete object;
+		}
 	}
 	__except (true) {
 		SPDLOG_ERROR("Failed to dump type: {}", dti->mName);
@@ -124,39 +131,62 @@ void setup_dti_size_hook() {
 	s_mtdti_constructor_hook = safetyhook::create_inline(offsets::mtdti_constructor, mtdti_constructor_hook);
 }
 
-void dump_all_dti(std::wstring output_filename) {
+void dump_all_dti(MtObject* skeleton_main, std::wstring output_filename) {
 	auto output_file = std::ofstream(output_filename);
+
+	std::vector<MtDTI*> blocked_dtis = {
+		"nDraw::Scene"_dti,
+		"nDraw::IndexBuffer"_dti,
+		"nDraw::VertexBuffer"_dti,
+		"uNameTagGUI"_dti,
+		"uSkyFog"_dti,
+		"uSwingModel"_dti,
+		"rSoundStreamRequest"_dti,
+	};
+	std::unordered_map<MtDTI*, MtObject*> existing_instances = {};
+
+	// Use as many existing object instances as we can, since creating systems often causes instability
+	std::unique_ptr<MtPropertyList> skeleton_prop_list("MtPropertyList"_dti->newInstance<MtPropertyList>());
+	skeleton_main->createProperty(skeleton_prop_list.get());
+	for (auto prop = skeleton_prop_list->mpElement; prop != nullptr; prop = prop->mpPrev) {
+		if (prop->mType == MtProperty::TYPE_CLASSREF) {
+			auto object = prop->getValue<MtObject*>();
+			if (object != nullptr) {
+				SPDLOG_INFO("Using instance of {} from sSkeletonMain->{}", object->getDTI()->mName, prop->mName);
+				existing_instances.insert({ object->getDTI(), object });
+			}
+		}
+		else if (prop->mType == MtProperty::TYPE_CLASS) {
+			SPDLOG_WARN("sSkeletonMain has a TYPE_CLASS member, but we're not dumping it!");
+		}
+	}
 
 	for (auto bucket = 0; bucket < MtDTI::HASH_TABLE_SIZE; bucket++) {
 		auto dti = MtDTI::mpHashTable[bucket];
 		while (dti != nullptr) {
-			bool should_create = true;
-			// TODO: this sucks
-			should_create &= (dti->mAttr & MtDTI::ATTR_ABSTRACT) == 0;
+			bool should_create =
+				(dti->mAttr & MtDTI::ATTR_ABSTRACT) == 0
+				&& !std::ranges::contains(blocked_dtis, dti);
 
 			// Systems are singletons, and they've already been created by the engine. Setting them up a second time causes instability
-			for (auto parent = dti; parent != nullptr; parent = parent->mpParent) {
-				if (parent == "cSystem"_dti) {
-					should_create = false;
-					break;
+			if (should_create) {
+				for (auto parent = dti; parent != nullptr; parent = parent->mpParent) {
+					if (parent == "cSystem"_dti) {
+						should_create = false;
+						break;
+					}
 				}
 			}
 
-			// These fail due to DX errors
-			should_create &= dti != "nDraw::Scene"_dti;
-			should_create &= dti != "nDraw::IndexBuffer"_dti;
-			should_create &= dti != "nDraw::VertexBuffer"_dti;
-
-			// TODO: investigate why these freeze
-			should_create &= dti != "uNameTagGUI"_dti;
-			should_create &= dti != "uSkyFog"_dti;
-			should_create &= dti != "uSwingModel"_dti;
-			should_create &= dti != "rSoundStreamRequest"_dti;
+			MtObject* existing_instance = nullptr;
+			if (existing_instances.contains(dti)) {
+				existing_instance = existing_instances.at(dti);
+;			}
 
 			std::vector<DumpedProp> props;
-			if (should_create) {
+			if (should_create || existing_instance != nullptr) {
 				SPDLOG_TRACE("Dumping {}", dti->mName);
-				dump_props(dti, &props);
+				dump_props(dti, existing_instance, &props);
 			}
 
 			nlohmann::ordered_json serialized_info = {};
