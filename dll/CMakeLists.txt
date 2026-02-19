@@ -8,6 +8,7 @@ add_library(
     modules/allow_graphics_debugger.cpp
     modules/overlay.cpp
     modules/scenario_status.cpp
+    modules/dial_code_changer.cpp
 )
 
 set_target_properties(

@@ -20,4 +20,5 @@ namespace offsets {
 	const uintptr_t skeyboard_update_state = 0x1403ff230;
 	const uintptr_t smouse_update_state = 0x140400290;
 	const uintptr_t sskeletonmain_constructor = 0x140057530;
+	const uintptr_t udialunlockctrl_constructor = 0x14025ec20;
 };
